@@ -13,7 +13,7 @@ if "%1"=="admin" (
 :check_installation
 set "manager=%~dp0"
 if not exist "%manager%zapret\latest" call :not_found
-set "zapret=%manager%zapret\latest"
+set "zapret=%manager%zapret\latest\"
 
 :menu
 
@@ -23,6 +23,8 @@ echo Choose an option:
 echo 1 - Save Settings
 echo 2 - Load Settings
 echo 3 - sync lists
+echo 4 - open service
+echo 5 - check status
 echo 0 - leave
 
 set /p "menu_choice=choose an option: "
@@ -31,6 +33,8 @@ echo %menu_choice%
 if "%menu_choice%"=="1" goto save_settings
 if "%menu_choice%"=="2" goto load_settings
 if "%menu_choice%"=="3" goto sync_lists
+if "%menu_choice%"=="4" goto open_service
+if "%menu_choice%"=="5" goto check_status
 if "%menu_choice%"=="0" exit /b
 
 goto menu
@@ -65,6 +69,10 @@ exit /b 0
 
 
 :: menu functions
+:open_service
+cmd /c "%zapret%service.bat"
+exit /b
+
 :save_settings
 
 if exist "%~dp0tmp\utils" rd /s /q "%~dp0tmp\utils"
@@ -72,18 +80,18 @@ mkdir "%~dp0tmp\utils"
 copy /y "%~dp0zapret\latest\utils\*.enabled" "%~dp0tmp\utils" >nul
 
 echo setting have been saved!
-goto menu
+exit /b
 
 :load_settings
 
-if exist "%~dp0tmp\utils" (
+if not exist "%~dp0tmp\utils" echo error, no settings found
     copy /y "%~dp0tmp\utils\" "%~dp0zapret\latest\utils\" >nul
     rd /s /q "%~dp0tmp\utils"
     echo settings loaded, restart service
 ) else (
     echo error, no settings found
 )
-goto menu
+exit /b
 
 :sync_lists
 set "zapret_lists=%~dp0zapret\latest\lists"
@@ -95,8 +103,8 @@ echo 2. Save to manager and Replace will replace your lists
 echo 0. Cancel
 set /p "menu_choice=Choose an option: "
 if "%menu_choice%"=="1" (
-    goto place_links
     del /q /f "%zapret_lists%\*-user.txt">nul
+    goto place_links
 )
 if "%menu_choice%"=="2" (
     copy /y "%zapret_lists%\list-general-user.txt" "%service_lists%\domains.txt" >nul
@@ -112,7 +120,16 @@ goto sync_lists
 mklink /h "%zapret_lists%\list-general-user.txt" "%service_lists%\domains.txt" >nul
 mklink /h "%zapret_lists%\list-exclude-user.txt" "%service_lists%\domains-exclude.txt" >nul
 mklink /h "%zapret_lists%\ipset-exclude-user.txt" "%service_lists%\IPs-exclude.txt" >nul
-goto menu
+exit /b
+
+:: Zapret Install/Update
+:: ==========================================================================================
+:update_zapret
+call :save_settings
+call :sync_lists
+call :download_zapret
+call :load_settings
+call :sync_lists
 
 :not_found
 set "menu_choice=y"
@@ -122,15 +139,18 @@ echo canceled
 pause
 exit /b
 
+:: Download Zapret
+:: ==========================================================================================
 :download_zapret
-if not exist "%manager%tmp\downloads" mkdir "%manager%tmp\downloads"
 echo Downloading Zapret...
+
+if not exist "%manager%tmp\downloads" mkdir "%manager%tmp\downloads"
 curl -sS -L -o "%manager%tmp\downloads\latest.zip" "https://github.com/Flowseal/zapret-discord-youtube/releases/download/2.0.0/zapret-discord-youtube-2.0.0.zip">nul
 echo Downloaded!
+
 if not exist "%manager%tmp\downloads\latest" mkdir "%manager%tmp\downloads\latest"
 tar -xf "%manager%tmp\downloads\latest.zip" -C "%manager%tmp\downloads\latest"
 echo Extracted
-
 set "zapret_dir="
 for /d %%D in ("%manager%tmp\downloads\latest\zapret*") do (
     set "zapret_dir=%%~fD"
@@ -141,6 +161,7 @@ pause
 exit /b
 
 :zapret_found
+
 move "%zapret_dir%" "%manager%zapret\latest">nul
 rd /s /q "%manager%tmp\downloads"
 echo Zapret was successfully installed!
