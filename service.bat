@@ -5,12 +5,16 @@ if "%1"=="admin" (
 
     echo Started with admin rights
 ) else (
-    call :check_extracted
     echo Requesting admin rights...
     powershell -NoProfile -Command "Start-Process 'cmd.exe' -ArgumentList '/c \"\"%~f0\" admin\"' -Verb RunAs"
     exit
 )
- 
+
+:check_installation
+set "manager=%~dp0"
+if not exist "%manager%zapret\latest" call :not_found
+set "zapret=%manager%zapret\latest"
+
 :menu
 
 set "menu_choice=null"
@@ -92,19 +96,52 @@ echo 0. Cancel
 set /p "menu_choice=Choose an option: "
 if "%menu_choice%"=="1" (
     goto place_links
+    del /q /f "%zapret_lists%\*-user.txt">nul
 )
 if "%menu_choice%"=="2" (
     copy /y "%zapret_lists%\list-general-user.txt" "%service_lists%\domains.txt" >nul
     copy /y "%zapret_lists%\list-exclude-user.txt" "%service_lists%\domains-exclude.txt" >nul
     copy /y "%zapret_lists%\ipset-exclude-user.txt" "%service_lists%\IPs-exclude.txt" >nul
+    del /q /f "%zapret_lists%\*-user.txt">nul
     goto place_links
 )
 if "%menu_choice%"=="0" goto menu
 goto sync_lists
 
 :place_links
-del /q /f "%zapret_lists%\*-user.txt">nul
 mklink /h "%zapret_lists%\list-general-user.txt" "%service_lists%\domains.txt" >nul
 mklink /h "%zapret_lists%\list-exclude-user.txt" "%service_lists%\domains-exclude.txt" >nul
 mklink /h "%zapret_lists%\ipset-exclude-user.txt" "%service_lists%\IPs-exclude.txt" >nul
 goto menu
+
+:not_found
+set "menu_choice=y"
+set /p "menu_choice=Zapret instalation wasn't found instal now? [Y/n]: "
+if /i "%menu_choice%"=="y" goto download_zapret
+echo canceled
+pause
+exit /b
+
+:download_zapret
+if not exist "%manager%tmp\downloads" mkdir "%manager%tmp\downloads"
+echo Downloading Zapret...
+curl -sS -L -o "%manager%tmp\downloads\latest.zip" "https://github.com/Flowseal/zapret-discord-youtube/releases/download/2.0.0/zapret-discord-youtube-2.0.0.zip">nul
+echo Downloaded!
+if not exist "%manager%tmp\downloads\latest" mkdir "%manager%tmp\downloads\latest"
+tar -xf "%manager%tmp\downloads\latest.zip" -C "%manager%tmp\downloads\latest"
+echo Extracted
+
+set "zapret_dir="
+for /d %%D in ("%manager%tmp\downloads\latest\zapret*") do (
+    set "zapret_dir=%%~fD"
+    goto zapret_found
+)
+Echo Zapret folder wasn't found. Try again
+pause
+exit /b
+
+:zapret_found
+move "%zapret_dir%" "%manager%zapret\latest">nul
+rd /s /q "%manager%tmp\downloads"
+echo Zapret was successfully installed!
+exit /b
