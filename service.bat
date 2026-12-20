@@ -1,10 +1,11 @@
 @echo off
 if "%1"=="admin" (
+
     call :load_user_lists
 
     echo Started with admin rights
 ) else (
-
+    call :check_extracted
     echo Requesting admin rights...
     powershell -NoProfile -Command "Start-Process 'cmd.exe' -ArgumentList '/c \"\"%~f0\" admin\"' -Verb RunAs"
     exit
@@ -44,8 +45,19 @@ if not exist "%LISTS_PATH%domains.txt" (
 if not exist "%LISTS_PATH%domains-exclude.txt" (
     echo domain.example.abc>"%LISTS_PATH%domains-exclude.txt"
 )
-
 exit /b
+
+:check_extracted
+set "extracted=1"
+
+if not exist "%~dp0bin\" set "extracted=0"
+
+if "%extracted%"=="0" (
+    echo Manager must be extracted from archive first or bin folder not found for some reason
+    pause
+    exit
+)
+exit /b 0
 
 
 :: menu functions
