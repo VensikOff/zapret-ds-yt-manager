@@ -82,17 +82,17 @@ if "%menu_choice%"=="1" (
     goto place_links
 )
 if "%menu_choice%"=="2" (
-    copy /y "%zapret_lists%\list-general-user.txt" "%service_lists%\domains.txt"
-    copy /y "%zapret_lists%\list-exclude-user.txt" "%service_lists%\domains-exclude.txt"
-    copy /y "%zapret_lists%\ipset-exclude-user.txt" "%service_lists%\IPs-exclude.txt"
+    copy /y "%zapret_lists%\list-general-user.txt" "%service_lists%\domains.txt" >nul
+    copy /y "%zapret_lists%\list-exclude-user.txt" "%service_lists%\domains-exclude.txt" >nul
+    copy /y "%zapret_lists%\ipset-exclude-user.txt" "%service_lists%\IPs-exclude.txt" >nul
     goto place_links
 )
 if "%menu_choice%"=="0" goto menu
 goto sync_lists
 
 :place_links
-del /q /f "%zapret_lists%\*-user.txt"
-mklink /h "%zapret_lists%\list-general-user.txt" "%service_lists%\domains.txt"
-mklink /h "%zapret_lists%\list-exclude-user.txt" "%service_lists%\domains-exclude.txt"
-mklink /h "%zapret_lists%\ipset-exclude-user.txt" "%service_lists%\IPs-exclude.txt"
+del /q /f "%zapret_lists%\*-user.txt">nul
+mklink /h "%zapret_lists%\list-general-user.txt" "%service_lists%\domains.txt" >nul
+mklink /h "%zapret_lists%\list-exclude-user.txt" "%service_lists%\domains-exclude.txt" >nul
+mklink /h "%zapret_lists%\ipset-exclude-user.txt" "%service_lists%\IPs-exclude.txt" >nul
 goto menu
