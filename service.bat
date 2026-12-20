@@ -14,7 +14,7 @@ if "%1"=="admin" (
 set "manager=%~dp0"
 if not exist "%manager%zapret\latest" call :not_found
 set "zapret=%manager%zapret\latest\"
-
+call :get_ver
 :menu
 
 set "menu_choice=null"
@@ -24,7 +24,7 @@ echo 1 - Save Settings
 echo 2 - Load Settings
 echo 3 - sync lists
 echo 4 - open service
-echo 5 - check status
+echo 5 - update_zapret
 echo 0 - leave
 
 set /p "menu_choice=choose an option: "
@@ -34,7 +34,7 @@ if "%menu_choice%"=="1" goto save_settings
 if "%menu_choice%"=="2" goto load_settings
 if "%menu_choice%"=="3" goto sync_lists
 if "%menu_choice%"=="4" goto open_service
-if "%menu_choice%"=="5" goto check_status
+if "%menu_choice%"=="5" goto update_zapret
 if "%menu_choice%"=="0" exit /b
 
 goto menu
@@ -84,7 +84,7 @@ exit /b
 
 :load_settings
 
-if not exist "%~dp0tmp\utils" echo error, no settings found
+if exist "%~dp0tmp\utils" (
     copy /y "%~dp0tmp\utils\" "%~dp0zapret\latest\utils\" >nul
     rd /s /q "%~dp0tmp\utils"
     echo settings loaded, restart service
@@ -113,7 +113,7 @@ if "%menu_choice%"=="2" (
     del /q /f "%zapret_lists%\*-user.txt">nul
     goto place_links
 )
-if "%menu_choice%"=="0" goto menu
+if "%menu_choice%"=="0" exit /b
 goto sync_lists
 
 :place_links
@@ -130,6 +130,7 @@ call :sync_lists
 call :download_zapret
 call :load_settings
 call :sync_lists
+exit /b
 
 :not_found
 set "menu_choice=y"
@@ -141,11 +142,25 @@ exit /b
 
 :: Download Zapret
 :: ==========================================================================================
+:get_ver
+set "GITHUB_VERSION_URL=https://raw.githubusercontent.com/Flowseal/zapret-discord-youtube/main/.service/version.txt"
+set "GITHUB_RELEASE_URL=https://github.com/Flowseal/zapret-discord-youtube/releases/tag/"
+set "GITHUB_DOWNLOAD_URL=https://github.com/Flowseal/zapret-discord-youtube/releases/latest"
+for /f "delims=" %%A in ('powershell -NoProfile -Command "(Invoke-WebRequest -Uri \"%GITHUB_VERSION_URL%\" -Headers @{\"Cache-Control\"=\"no-cache\"} -UseBasicParsing -TimeoutSec 5).Content.Trim()" 2^>nul') do set "GITHUB_VERSION=%%A"
+if not defined GITHUB_VERSION (
+    echo Warning: failed to fetch the latest version.
+    timeout /T 9
+    goto menu
+)
+echo Lastest version: %GITHUB_VERSION%
+exit /b
+
 :download_zapret
 echo Downloading Zapret...
 
+call :get_ver
 if not exist "%manager%tmp\downloads" mkdir "%manager%tmp\downloads"
-curl -sS -L -o "%manager%tmp\downloads\latest.zip" "https://github.com/Flowseal/zapret-discord-youtube/releases/download/2.0.0/zapret-discord-youtube-2.0.0.zip">nul
+curl -sS -L -o "%manager%tmp\downloads\latest.zip" "https://github.com/Flowseal/zapret-discord-youtube/releases/download/%GITHUB_VERSION%/zapret-discord-youtube-%GITHUB_VERSION%.zip">nul
 echo Downloaded!
 
 if not exist "%manager%tmp\downloads\latest" mkdir "%manager%tmp\downloads\latest"
@@ -162,6 +177,7 @@ exit /b
 
 :zapret_found
 
+if exist "%manager%zapret\latest" rd /s /q "%manager%zapret\latest
 move "%zapret_dir%" "%manager%zapret\latest">nul
 rd /s /q "%manager%tmp\downloads"
 echo Zapret was successfully installed!
