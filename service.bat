@@ -14,7 +14,7 @@ if "%1"=="admin" (
 set "manager=%~dp0"
 if not exist "%manager%zapret\latest" call :not_found
 set "zapret=%manager%zapret\latest\"
-call :get_ver
+
 :menu
 
 set "menu_choice=null"
@@ -77,20 +77,38 @@ exit /b
 
 if exist "%~dp0tmp\utils" rd /s /q "%~dp0tmp\utils"
 mkdir "%~dp0tmp\utils"
-copy /y "%~dp0zapret\latest\utils\*.enabled" "%~dp0tmp\utils" >nul
 
+if exist "%zapret%utils\*.enabled" copy /y "%zapret%utils\*.enabled" "%~dp0tmp\utils" >nul
+
+if exist "%zapret%utils\test results" (
+    if exist "%manager%tmp\utils\test results" rd /s /q "%manager%tmp\utils\test results"
+    mkdir "%manager%tmp\utils\test results"
+    copy /y "%zapret%utils\test results" "%manager%tmp\utils\test results" >nul
+)
+
+if exist "%zapret%lists\*-user.txt" (
+    if exist "%manager%tmp\lists" rd /s /q "%manager%tmp\lists"
+    mkdir "%manager%tmp\lists"
+    copy /y "%zapret%lists\*-user.txt" "%manager%tmp\lists"
+)
 echo setting have been saved!
 exit /b
 
 :load_settings
 
-if exist "%~dp0tmp\utils" (
-    copy /y "%~dp0tmp\utils\" "%~dp0zapret\latest\utils\" >nul
-    rd /s /q "%~dp0tmp\utils"
-    echo settings loaded, restart service
-) else (
-    echo error, no settings found
+if exist "%manager%tmp\utils\*.enabled" (
+    del /q /f "%zapret%utils\*.enabled"
+    copy /y "%manager%tmp\utils\*.enabled" "%zapret%utils"  >nul
 )
+if exist "%manager%tmp\utils\test results"  (
+    mkdir "%zapret%utils\test results"
+    copy /y "%manager%tmp\utils\test results" "%zapret%utils\test results"
+)
+if exist "%manager%tmp\lists" copy /y "%manager%tmp\lists\*-user.txt" "%zapret%lists"
+
+if exist "%manager%tmp\utils" rd /s /q "%manager%tmp\utils"
+if exist "%manager%tmp\lists" rd /s /q "%manager%tmp\lists"
+
 exit /b
 
 :sync_lists
@@ -126,10 +144,8 @@ exit /b
 :: ==========================================================================================
 :update_zapret
 call :save_settings
-call :sync_lists
 call :download_zapret
 call :load_settings
-call :sync_lists
 exit /b
 
 :not_found
